@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7459b8">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>بانگ: کاتەکانی بانگی کوردستان</title>
 <meta name="claude:search" content="Prayer times for Kurdistan cities with a countdown, athkar, digital tasbih, qibla direction, adhan sounds and reminders. In Kurdish, Arabic and English.">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
@@ -244,7 +247,9 @@ const w=$('#wid');w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);const r=w
 render();setInterval(tick,1000);
 async function load(){if(!sb)return;try{const{data:{session}}=await sb.auth.getSession();owner=false;if(session){const{data}=await sb.rpc('is_admin');owner=data===true}
  const{data,error}=await sb.from('config').select('data').eq('id',1).maybeSingle();if(error)throw error;const d=data?.data||{};cfg={adj:d.adj||{},voices:d.voices||[],bgs:d.bgs||[]};ready=true;T=undefined;render()}catch(e){toast(e.message)}}
-load();addEventListener('hashchange',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab!=3&&tab!=4)load()});
+load();addEventListener('hashchange',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab!=3&&tab!=4&&navigator.onLine)load()});
+// دامەزراندنی Offline/PWA
+if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
