@@ -97,7 +97,8 @@ const SKY={purple:'linear-gradient(150deg,#7459b8,#a58ce0)',auto:'',night:'linea
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const P=Object.assign({city:1,lang:'ckb',pre:10,wid:false,sky:'purple',voice:'',fri:true,arab:false,hij:0,log:{},mine:[]},get('bang',{}));
 const save=()=>put('bang',P);
-let cfg={adj:{},voices:[],bgs:[]},db,assets,owner=false,ready=false,month=false;
+// کۆتا ڕێکخستنی ئەدمین لە ئامێرەکە پاشەکەوت دەکرێت بۆ کاتی ئۆفلاین
+let cfg=get('bang_cfg',{adj:{},voices:[],bgs:[]}),db,assets,owner=false,ready=false,month=false;
 let tab=0,cat=0,tas=0,counts={},ac,audio,fired={},T;
 const R=Math.PI/180,sin=d=>Math.sin(d*R),cos=d=>Math.cos(d*R),fix=(a,n)=>(a%n+n)%n;
 function now(){const tz=+C[P.city][5];return new Date(Date.now()+tz*36e5)} // city wall clock in UTC fields
@@ -210,7 +211,7 @@ function tick(){
  [0,1,2,3,4,5].forEach(i=>{const l=x.t[i]*60-m,k=day()+i;if(P.pre&&l>2&&l<=P.pre*60&&!fired[k]){fired[k]=1;alertMe(`${t.soon}: ${nm(t,i,n)}`);chime()}});
  if(T!==undefined&&T!==x.i){const p=T;T=x.i;alertMe(`${t.now}: ${nm(t,p,n)}`);if(P.fri||!(p==2&&n.getUTCDay()==5))adhan();if(tab==0)render()}T=x.i;
 }
-async function publishCfg(nx){if(!owner||!ready)return false;const x=X[P.lang];let ok=false;try{const{error}=await sb.from('config').upsert({id:1,data:nx});if(error)throw error;cfg=nx;ok=true;toast(x.ok)}catch(e){toast(x.bad+e.message)}T=undefined;render();return ok}
+async function publishCfg(nx){if(!owner||!ready)return false;const x=X[P.lang];let ok=false;try{const{error}=await sb.from('config').upsert({id:1,data:nx});if(error)throw error;cfg=nx;put('bang_cfg',cfg);ok=true;toast(x.ok)}catch(e){toast(x.bad+e.message)}T=undefined;render();return ok}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tab){tab=+d.tab;scrollTo(0,0)}
@@ -246,7 +247,7 @@ document.addEventListener('change',async e=>{
 const w=$('#wid');w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);const r=w.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;w.onpointermove=m=>{w.style.left=Math.max(0,Math.min(innerWidth-r.width,m.clientX-dx))+'px';w.style.top=Math.max(0,Math.min(innerHeight-r.height,m.clientY-dy))+'px';w.style.bottom='auto'};w.onpointerup=()=>w.onpointermove=null};
 render();setInterval(tick,1000);
 async function load(){if(!sb)return;try{const{data:{session}}=await sb.auth.getSession();owner=false;if(session){const{data}=await sb.rpc('is_admin');owner=data===true}
- const{data,error}=await sb.from('config').select('data').eq('id',1).maybeSingle();if(error)throw error;const d=data?.data||{};cfg={adj:d.adj||{},voices:d.voices||[],bgs:d.bgs||[]};ready=true;T=undefined;render()}catch(e){toast(e.message)}}
+ const{data,error}=await sb.from('config').select('data').eq('id',1).maybeSingle();if(error)throw error;const d=data?.data||{};cfg={adj:d.adj||{},voices:d.voices||[],bgs:d.bgs||[]};put('bang_cfg',cfg);ready=true;T=undefined;render()}catch(e){toast(e.message)}}
 load();addEventListener('hashchange',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab!=3&&tab!=4&&navigator.onLine)load()});
 // دامەزراندنی Offline/PWA
 if ('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
