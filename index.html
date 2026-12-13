@@ -43,6 +43,7 @@ input::-webkit-date-and-time-value{text-align:center;margin:0}
 .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .two>div{min-width:0}
 #rinfo{display:block;white-space:pre-line}
+#other{margin-top:8px}
 </style>
 </head>
 <body>
@@ -57,19 +58,19 @@ input::-webkit-date-and-time-value{text-align:center;margin:0}
  <section>
   <h2>چیت فرۆشت؟</h2>
   <div class="chips" id="chips"></div>
-  <input id="other" placeholder="ناوی شتەکە بنووسە" hidden>
+  <input id="other" placeholder="ناوی کاڵا بنووسە" hidden>
   <label for="brand">براند (ئارەزوومەندانە)</label><input id="brand">
   <label for="profit">قازانج (دینار)</label><input id="profit" inputmode="numeric">
   <button class="go" id="add" disabled>تۆمارکردنی فرۆشتن</button>
  </section>
- <div class="total">قازانجی ئەم شەفتە<b id="sum">0</b><span id="count"></span></div>
+ <div class="total">قازانجی ئەم شیفتە<b id="sum">0</b><span id="count"></span></div>
  <section><div id="open"></div></section>
  <section>
-  <h2>داخستنی شەفت (فۆڕمی سەرەکی)</h2>
+  <h2>داخستنی شیفت (فۆڕمی سەرەکی)</h2>
   <label for="cash">کۆی پارەی ناو قاسە</label><input id="cash" inputmode="numeric">
-  <label for="shift">شەفت</label><select id="shift"><option>ڕۆژ</option><option>شەو</option></select>
+  <label for="shift">شیفت</label><select id="shift"><option>ڕۆژ</option><option>شەو</option></select>
   <label for="note">تێبینی</label><input id="note">
-  <button class="go" id="close" disabled>شەفتەکەم کۆتایی هات</button>
+  <button class="go" id="close" disabled>شیفتەکەم کۆتایی هات</button>
  </section>
 </div>
 
@@ -104,13 +105,13 @@ input::-webkit-date-and-time-value{text-align:center;margin:0}
 <nav id="nav"><button data-go="sell" aria-selected="true">فرۆشتن</button><button data-go="box">قاسە</button><button data-go="rep">ڕاپۆرت</button></nav>
 <script>
 const $=id=>document.getElementById(id);
-const ITEMS=['کێبڵ','وەحدە','درع','شەحنی کامل','ماوس','هێدفۆنی بلوتوز','هێدفۆنی وایەر','درعی کامێرا','بەرگ','سپیکەر','ستاند','کێبڵی HD','قەڵەم','دەفتەر','کامێرا','هی تر'];
+const ITEMS=['کێبڵ','کەللە شەحن','باڵانس','درع','شەحنی کامل','ماوس','هێدفۆنی بلوتوز','هێدفۆنی وایەر','درعی کامێرا','بەرگ','سپیکەر','ستاند','کێبڵی HD','قەڵەم','دەفتەر','کامێرا','هی تر'];
 let db=null,item='',data={open:[],closes:[],moves:[]},ready={};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=n=>(Number(n)||0).toLocaleString('en-US');
 const num=s=>{const t=s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[,٬\s]/g,'');return /^\d+$/.test(t)?+t:NaN};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-/* شەفتی شەو دوای نیوەشەو هێشتا هی دوێنێیە */
+/* شیفتی شەو دوای نیوەشەو هێشتا هی دوێنێیە */
 const day=ts=>iso(new Date(ts-5*36e5));
 const when=ts=>day(ts)+' — '+new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 const total=(a,k)=>a.reduce((s,x)=>s+(Number(x[k])||0),0);
@@ -131,7 +132,7 @@ function render(){
  const c=data.closes.filter(inR),mv=data.moves.filter(inR);
  $('rsum').textContent=fmt(total(c,'profit'));
  $('rinfo').textContent=`شکۆ: ${fmt(total(c.filter(x=>x.name==='شکۆ'),'profit'))} | کارزان: ${fmt(total(c.filter(x=>x.name==='کارزان'),'profit'))}\nپارەی هاتوو: ${fmt(total(mv.filter(m=>m.type==='in'),'amount'))} | دەرچوو: ${fmt(total(mv.filter(m=>m.type==='out'),'amount'))}`;
- $('closes').innerHTML=c.map(x=>row(x.old?x.name+' — تۆماری پێشوو':x.name+' — شەفتی '+x.shift,x.old?day(x.ts):when(x.ts)+' | قاسە: '+fmt(x.cash)+(x.note?' | '+x.note:'')+' | '+(x.items||[]).map(s=>s.item+' '+fmt(s.profit)).join('، '),x.profit,'closes',x.id)).join('')||'لەم ماوەیەدا هیچ شەفتێک دانەخراوە.';
+ $('closes').innerHTML=c.map(x=>row(x.old?x.name+' — تۆماری پێشوو':x.name+' — شیفتی '+x.shift,x.old?day(x.ts):when(x.ts)+' | قاسە: '+fmt(x.cash)+(x.note?' | '+x.note:'')+' | '+(x.items||[]).map(s=>s.item+' '+fmt(s.profit)).join('، '),x.profit,'closes',x.id)).join('')||'لەم ماوەیەدا هیچ شیفتێک دانەخراوە.';
 }
 function range(kind){
  const n=new Date(Date.now()-5*36e5);let s=new Date(n);
@@ -156,7 +157,7 @@ $('close').onclick=()=>{const cash=num($('cash').value),me=$('who').value,mine=d
  if(isNaN(cash))return say('پارەی ناو قاسە بژمێرە و بینووسە.');
  run($('close'),async()=>{await db.doc('closes/'+uid()).set({name:me,cash,shift:$('shift').value,note:$('note').value.trim(),profit:total(mine,'profit'),items:mine.map(x=>({item:x.item,brand:x.brand,profit:x.profit})),ts:Date.now()});
   for(const x of mine)await db.doc('open/'+x.id).delete();
-  $('cash').value=$('note').value='';say('شەفتەکە داخرا و چووە فۆڕمی سەرەکی.')})};
+  $('cash').value=$('note').value='';say('شیفتەکە داخرا و چووە فۆڕمی سەرەکی.')})};
 $('move').onclick=()=>{const a=num($('amount').value),why=$('why').value.trim();
  if(!a||!why)return say('بڕەکە و هۆکارەکە بنووسە.');
  run($('move'),async()=>{await db.doc('moves/'+uid()).set({type:$('type').value,amount:a,why,name:$('who').value,ts:Date.now()});$('amount').value=$('why').value='';say('تۆمار کرا.')})};
