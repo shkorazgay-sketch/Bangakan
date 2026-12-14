@@ -44,6 +44,16 @@ input::-webkit-date-and-time-value{text-align:center;margin:0}
 .two>div{min-width:0}
 #rinfo{display:block;white-space:pre-line}
 #other{margin-top:8px}
+input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;min-height:46px}
+#print{display:none}
+@media print{
+ :root,body{background:#fff!important;color:#000!important}
+ main,nav{display:none!important}
+ #print{display:block;font-size:12px;padding:0 8px}
+ table{width:100%;border-collapse:collapse;margin-bottom:16px}
+ th,td{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}
+ tr{break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -99,9 +109,16 @@ input::-webkit-date-and-time-value{text-align:center;margin:0}
   <label for="op">قازانج (دینار)</label><input id="op" inputmode="numeric">
   <button class="go" id="old" disabled>زیادکردن</button>
  </section>
+ <section>
+  <h2>کۆتایی مانگ</h2>
+  <label for="mon">مانگ</label><input type="month" id="mon">
+  <button class="go" id="pdf" disabled>١. داگرتنی PDF</button>
+  <button class="go" id="wipe" disabled style="background:var(--bad)">٢. سڕینەوەی داتای ئەم مانگە</button>
+ </section>
  <section><h2>فۆڕمی سەرەکی</h2><div id="closes"></div></section>
 </div>
 </main>
+<div id="print"></div>
 <nav id="nav"><button data-go="sell" aria-selected="true">فرۆشتن</button><button data-go="box">قاسە</button><button data-go="rep">ڕاپۆرت</button></nav>
 <script>
 const $=id=>document.getElementById(id);
@@ -129,7 +146,7 @@ function render(){
  $('boxinfo').textContent=`دوا ژماردن: ${fmt(last?.cash)} | هاتوو: ${fmt(i)} | دەرچوو: ${fmt(o)}`;
  $('moves').innerHTML=data.moves.map(m=>row((m.type==='in'?'هاتوو: ':'دەرچوو: ')+m.why,m.name+' — '+when(m.ts),m.amount,'moves',m.id)).join('')||'هیچ جوڵەیەک نییە.';
  const f=$('from').value,t=$('to').value,inR=x=>(!f||day(x.ts)>=f)&&(!t||day(x.ts)<=t);
- const c=data.closes.filter(inR),mv=data.moves.filter(inR);
+ const c=data.closes.filter(x=>!x.carry&&inR(x)),mv=data.moves.filter(inR);
  $('rsum').textContent=fmt(total(c,'profit'));
  $('rinfo').textContent=`شکۆ: ${fmt(total(c.filter(x=>x.name==='شکۆ'),'profit'))} | کارزان: ${fmt(total(c.filter(x=>x.name==='کارزان'),'profit'))}\nپارەی هاتوو: ${fmt(total(mv.filter(m=>m.type==='in'),'amount'))} | دەرچوو: ${fmt(total(mv.filter(m=>m.type==='out'),'amount'))}`;
  $('closes').innerHTML=c.map(x=>row(x.old?x.name+' — تۆماری پێشوو':x.name+' — شیفتی '+x.shift,x.old?day(x.ts):when(x.ts)+' | قاسە: '+fmt(x.cash)+(x.note?' | '+x.note:'')+' | '+(x.items||[]).map(s=>s.item+' '+fmt(s.profit)).join('، '),x.profit,'closes',x.id)).join('')||'لەم ماوەیەدا هیچ شیفتێک دانەخراوە.';
@@ -164,6 +181,41 @@ $('move').onclick=()=>{const a=num($('amount').value),why=$('why').value.trim();
 $('old').onclick=()=>{const d=$('od').value,p=num($('op').value);
  if(!d||isNaN(p))return say('بەروار و قازانجەکە بنووسە.');
  run($('old'),async()=>{await db.doc('closes/'+uid()).set({old:true,name:$('on').value,profit:p,cash:0,items:[],ts:new Date(d+'T12:00').getTime()});$('op').value='';say('زیاد کرا.')})};
+/* کۆتایی مانگ */
+let saved='';
+$('mon').value=day(Date.now()).slice(0,7);
+$('mon').onchange=()=>{saved='';$('wipe').disabled=true};
+const inM=x=>day(x.ts).slice(0,7)===$('mon').value;
+const table=(head,rows)=>'<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>';
+$('pdf').onclick=()=>{
+ const m=$('mon').value,c=data.closes.filter(x=>!x.carry&&inM(x)).reverse(),mv=data.moves.filter(inM).reverse();
+ if(!c.length&&!mv.length)return say('لەم مانگەدا هیچ داتایەک نییە.');
+ const by=n=>fmt(total(c.filter(x=>x.name===n),'profit'));
+ $('print').innerHTML='<h2>RCENTER — ڕاپۆرتی مانگی '+esc(m)+'</h2>'
+ +table(['کۆی قازانج','شکۆ','کارزان','هەردووکمان','پارەی هاتوو','دەرچوو'],[[fmt(total(c,'profit')),by('شکۆ'),by('کارزان'),by('هەردووکمان'),fmt(total(mv.filter(x=>x.type==='in'),'amount')),fmt(total(mv.filter(x=>x.type==='out'),'amount'))]])
+ +'<h3>شیفتەکان</h3>'+table(['کات','ناو','شیفت','قازانج','قاسە','کاڵاکان','تێبینی'],c.map(x=>[x.old?day(x.ts):when(x.ts),x.name,x.old?'تۆماری پێشوو':x.shift,fmt(x.profit),x.old?'—':fmt(x.cash),(x.items||[]).map(i=>i.item+(i.brand?' ('+i.brand+')':'')+' '+fmt(i.profit)).join('، '),x.note||'']))
+ +'<h3>جوڵەکانی قاسە</h3>'+table(['کات','ناو','جۆر','بڕ','هۆکار'],mv.map(x=>[when(x.ts),x.name,x.type==='in'?'هاتوو':'دەرچوو',fmt(x.amount),x.why]));
+ saved=m;$('wipe').disabled=false;window.print();
+};
+$('wipe').onclick=()=>{
+ const m=$('mon').value;if(saved!==m)return;
+ const del=[...data.closes.filter(inM).map(x=>'closes/'+x.id),...data.moves.filter(inM).map(x=>'moves/'+x.id)];
+ if(!del.length)return say('هیچ داتایەک نییە بۆ سڕینەوە.');
+ if(!confirm('فایلی PDF پاشەکەوت کراوە و کراوەتەوە؟ داتای مانگی '+m+' بە یەکجاری دەسڕێتەوە و ناگەڕێتەوە.'))return;
+ run($('wipe'),async()=>{
+  const last=data.closes.find(x=>!x.old),b=db.batch();
+  /* پارەی قاسە پێش سڕینەوە هەڵدەگیرێت */
+  if(!last||day(last.ts).slice(0,7)<=m){
+   const since=data.moves.filter(x=>!last||x.ts>last.ts);
+   const bal=(last?last.cash:0)+total(since.filter(x=>x.type==='in'),'amount')-total(since.filter(x=>x.type==='out'),'amount');
+   b.set(db.doc('closes/'+uid()),{carry:true,name:'—',profit:0,cash:bal,items:[],ts:Date.now()});
+  }
+  del.slice(0,450).forEach(p=>b.delete(db.doc(p)));
+  await b.commit();
+  say(del.length>450?'بەشێکی سڕایەوە، دووبارە دایبگرە.':'داتای مانگەکە سڕایەوە.');
+ });
+ setTimeout(()=>{saved='';$('wipe').disabled=true});
+};
 /* دوو جار دەست لێدان بۆ سڕینەوە */
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-col]');if(!b||!db)return;
  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='دڵنیای؟';return}
@@ -181,7 +233,7 @@ auth.onAuthStateChanged(u=>{
  db=firebase.firestore();
  ['open','closes','moves'].forEach(col=>db.collection(col).orderBy('ts','desc').limit(1000).onSnapshot(s=>{
   data[col]=s.docs.map(d=>({...d.data(),id:d.id}));ready[col]=1;render();
-  if(Object.keys(ready).length===3&&$('add').disabled){$('add').disabled=$('close').disabled=$('move').disabled=$('old').disabled=false;say('')}
+  if(Object.keys(ready).length===3&&$('add').disabled){$('add').disabled=$('close').disabled=$('move').disabled=$('old').disabled=$('pdf').disabled=false;say('')}
  },()=>say('داتا بار نەبوو. ڕێساکانی Firestore بپشکنە.')));
 });
 </script>
