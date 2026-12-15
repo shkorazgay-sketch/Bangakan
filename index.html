@@ -54,15 +54,47 @@ input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-widt
  th,td{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}
  tr{break-inside:avoid}
 }
+h1{text-align:left!important;color:#ff7a1a!important}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov section{width:100%;max-width:340px;margin:0}
+.ov .go{margin-top:10px}
+.calc{direction:ltr;font-variant-numeric:tabular-nums}
+.disp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:right;font-size:2rem;min-height:90px;overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.keys button{font-size:1.2rem;padding:14px 0;font-weight:600}
+.keys .op{background:var(--gold);color:#241a00;border-color:var(--gold)}
+.keys .eq{background:var(--brand);color:var(--on)}
+</style>
+<style>
+.calc{background:#000;border-radius:18px;padding:14px;direction:ltr;color:#fff;font-variant-numeric:tabular-nums;margin-top:8px}
+.disp{background:none;border:0;padding:0 6px 14px;text-align:right;font-size:5.2rem;font-weight:300;min-height:150px;display:flex;align-items:flex-end;justify-content:flex-end;overflow-wrap:anywhere;word-break:break-all;line-height:1.05;color:#fff}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.keys button{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;font-family:inherit;color:#fff;background:#333;cursor:pointer;user-select:none}
+.keys button:active{filter:brightness(1.6)}
+.keys .fn{background:#a5a5a5;color:#000}
+.keys .op{background:#ff9f0a;font-size:2.3rem}
+.keys .eq{background:#ff9f0a;font-size:2.3rem}
+.keys .zero{grid-column:span 2;aspect-ratio:auto;border-radius:999px;justify-content:flex-start;padding-left:2rem}
+.keys .zero{}
+</style>
+<style>
+.calc{background:#000;padding:14px 12px 18px;border-radius:0}
+.disp{min-height:36vh;font-size:5.6rem;font-weight:300;padding:0 8px 18px}
+.keys{gap:12px}
+.keys button{font-size:2.6rem;font-weight:300;background:#2d2d2d;color:#fff}
+.keys .fn{background:#5b5b5b;color:#fff;font-size:2.1rem}
+.keys .op,.keys .eq{background:#f39c3d;color:#fff;font-size:3rem}
+.keys .zero{grid-column:auto;aspect-ratio:1;border-radius:50%;justify-content:center;padding:0}
 </style>
 </head>
 <body>
+<div class="ov" id="pick"><section><h2>کێ لە دووکانە؟</h2><button class="go" data-p="کارزان">کارزان</button><button class="go" data-p="شکۆ">شکۆ</button></section></div>
 <main>
-<h1>RCENTER</h1>
+<h1>R-CENTER</h1>
 <div id="msg" role="status">چاوەڕێبە، داتا بار دەبێت…</div>
 <section id="login" hidden><h2>چوونەژوورەوە</h2><label for="email">ئیمەیڵ</label><input id="email" type="email" dir="ltr"><label for="pass">وشەی نهێنی</label><input id="pass" type="password" dir="ltr"><button class="go" id="in">بچۆ ژوورەوە</button></section>
 <label for="who">کێ لە دووکانە؟</label>
-<select id="who"><option>شکۆ</option><option>کارزان</option></select>
+<select id="who"><option>کارزان</option><option>شکۆ</option><option>هەردووکمان</option></select>
 
 <div data-tab="sell">
  <section>
@@ -117,12 +149,16 @@ input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-widt
  </section>
  <section><h2>فۆڕمی سەرەکی</h2><div id="closes"></div></section>
 </div>
+<div data-tab="calc" class="calc" hidden>
+ <div class="disp" id="cdisp">0</div>
+ <div class="keys" id="keys"></div>
+</div>
 </main>
 <div id="print"></div>
-<nav id="nav"><button data-go="sell" aria-selected="true">فرۆشتن</button><button data-go="box">قاسە</button><button data-go="rep">ڕاپۆرت</button></nav>
+<nav id="nav"><button data-go="sell" aria-selected="true">فرۆشتن</button><button data-go="box">قاسە</button><button data-go="rep">ڕاپۆرت</button><button data-go="calc">حاسیبە</button></nav>
 <script>
 const $=id=>document.getElementById(id);
-const ITEMS=['کێبڵ','کەللە شەحن','باڵانس','درع','شەحنی کامل','ماوس','هێدفۆنی بلوتوز','هێدفۆنی وایەر','درعی کامێرا','بەرگ','سپیکەر','ستاند','کێبڵی HD','قەڵەم','دەفتەر','کامێرا','هی تر'];
+const ITEMS=['کێبڵ','کەللە شەحن','باڵانس','حەقدەست','درع','شەحنی کامل','ماوس','هێدفۆنی بلوتوز','هێدفۆنی وایەر','درعی کامێرا','بەرگ','سپیکەر','ستاند','کێبڵی HD','قەڵەم','دەفتەر','کامێرا','هی تر'];
 let db=null,item='',data={open:[],closes:[],moves:[]},ready={};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=n=>(Number(n)||0).toLocaleString('en-US');
@@ -148,7 +184,7 @@ function render(){
  const f=$('from').value,t=$('to').value,inR=x=>(!f||day(x.ts)>=f)&&(!t||day(x.ts)<=t);
  const c=data.closes.filter(x=>!x.carry&&inR(x)),mv=data.moves.filter(inR);
  $('rsum').textContent=fmt(total(c,'profit'));
- $('rinfo').textContent=`شکۆ: ${fmt(total(c.filter(x=>x.name==='شکۆ'),'profit'))} | کارزان: ${fmt(total(c.filter(x=>x.name==='کارزان'),'profit'))}\nپارەی هاتوو: ${fmt(total(mv.filter(m=>m.type==='in'),'amount'))} | دەرچوو: ${fmt(total(mv.filter(m=>m.type==='out'),'amount'))}`;
+ $('rinfo').textContent=`شکۆ: ${fmt(total(c.filter(x=>x.name==='شکۆ'),'profit'))} | کارزان: ${fmt(total(c.filter(x=>x.name==='کارزان'),'profit'))} | هەردووکمان: ${fmt(total(c.filter(x=>x.name==='هەردووکمان'),'profit'))}\nپارەی هاتوو: ${fmt(total(mv.filter(m=>m.type==='in'),'amount'))} | دەرچوو: ${fmt(total(mv.filter(m=>m.type==='out'),'amount'))}`;
  $('closes').innerHTML=c.map(x=>row(x.old?x.name+' — تۆماری پێشوو':x.name+' — شیفتی '+x.shift,x.old?day(x.ts):when(x.ts)+' | قاسە: '+fmt(x.cash)+(x.note?' | '+x.note:'')+' | '+(x.items||[]).map(s=>s.item+' '+fmt(s.profit)).join('، '),x.profit,'closes',x.id)).join('')||'لەم ماوەیەدا هیچ شیفتێک دانەخراوە.';
 }
 function range(kind){
@@ -163,8 +199,8 @@ async function run(btn,fn){btn.disabled=true;try{await fn()}catch(e){say('پاش
 ITEMS.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{item=n;[...$('chips').children].forEach(c=>c.setAttribute('aria-pressed',c===b));$('other').hidden=n!=='هی تر';$('profit').focus()};$('chips').append(b)});
 [['day','ئەمڕۆ'],['week','ئەم هەفتەیە'],['month','ئەم مانگە']].forEach(([r,n])=>{const b=document.createElement('button');b.dataset.r=r;b.textContent=n;b.onclick=()=>range(r);$('ranges').append(b)});
 $('nav').onclick=e=>{const go=e.target.dataset.go;if(!go)return;document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!==go);[...$('nav').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.go===go));scrollTo(0,0)};
-try{$('who').value=localStorage.getItem('who')||'شکۆ'}catch(e){}
-$('who').onchange=()=>{try{localStorage.setItem('who',$('who').value)}catch(e){}render()};
+$('who').onchange=render;
+document.querySelectorAll('#pick [data-p]').forEach(b=>b.onclick=()=>{$('who').value=b.dataset.p;$('pick').hidden=true;render()});
 $('shift').value=(h=>h>=6&&h<18?'ڕۆژ':'شەو')(new Date().getHours());
 $('from').onchange=$('to').onchange=render;
 $('add').onclick=()=>{const name=item==='هی تر'?$('other').value.trim():item,p=num($('profit').value);
@@ -220,6 +256,19 @@ $('wipe').onclick=()=>{
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-col]');if(!b||!db)return;
  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='دڵنیای؟';return}
  run(b,()=>db.doc(b.dataset.col+'/'+b.dataset.id).delete())});
+const CK=[['⌫','fn'],['AC','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['+/−','fn'],['0'],['.'],['=','eq']];
+let ex='';
+function cpress(k){
+ if(k==='AC')ex='';
+ else if(k==='⌫')ex=ex.slice(0,-1);
+ else if(k==='+/−')ex=ex.replace(/(-?\d*\.?\d*)$/,m=>m===''?'':(m[0]==='-'?m.slice(1):'-'+m));
+ else if(k==='%')ex=ex.replace(/(\d*\.?\d+)$/,m=>String(+m/100));
+ else if(k==='=')ex=(()=>{try{const r=Function('return ('+ex.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')+')')();return Number.isFinite(r)?String(+r.toFixed(8)):'Error'}catch(e){return 'Error'}})();
+ else{if(ex==='Error')ex='';ex+=k}
+ $('cdisp').textContent=ex||'0';
+ $('cdisp').style.fontSize=(ex.length>12?2.6:ex.length>8?3.6:5.6)+'rem';
+}
+CK.forEach(([k,c])=>{const b=document.createElement('button');b.textContent=k;b.className=c||'num';b.onclick=()=>cpress(k);$('keys').append(b)});
 range('week');
 /* ⬇️ زانیاری پڕۆژەکەی خۆت لە Firebase لێرە دابنێ */
 const CONFIG={apiKey:"AIzaSyBikFfZNM6qNiWm74zqXyi5nI2gDM5G-eU",authDomain:"rcenter-262f8.firebaseapp.com",projectId:"rcenter-262f8",appId:"1:539569496862:web:9244a99f35912799ba9f0f"};
