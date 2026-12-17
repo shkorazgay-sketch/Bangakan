@@ -65,10 +65,23 @@ h1{text-align:left!important;color:#ff7a1a!important}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov section{width:100%;max-width:340px;margin:0}
 .ov .go{margin-top:10px}
+.bt{display:flex;gap:6px}
+.row button.ed{color:var(--brand)}
+.ov{overflow:auto}
 </style>
 </head>
 <body>
 <div class="ov" id="pick"><section><h2>کێ لە دووکانە؟</h2><button class="go" data-p="کارزان">کارزان</button><button class="go" data-p="شکۆ">شکۆ</button></section></div>
+<div class="ov" id="ed" hidden><section>
+ <h2>دەستکاریکردنی شیفت</h2>
+ <label for="en">ناو</label><select id="en"><option>کارزان</option><option>شکۆ</option><option>هەردووکمان</option></select>
+ <div id="er1"><label for="es">شیفت</label><select id="es"><option>ڕۆژ</option><option>شەو</option></select></div>
+ <label for="ep">قازانج (دینار)</label><input id="ep" inputmode="numeric">
+ <div id="er2"><label for="ec">کۆی پارەی ناو قاسە</label><input id="ec" inputmode="numeric"></div>
+ <label for="eno">تێبینی</label><input id="eno">
+ <button class="go" id="esave">پاشەکەوتکردن</button>
+ <button class="go" id="ecancel" style="background:var(--line);color:var(--ink)">هەڵوەشاندنەوە</button>
+</section></div>
 <main>
 <h1>R-CENTER</h1>
 <div id="msg" role="status">چاوەڕێبە، داتا بار دەبێت…</div>
@@ -146,7 +159,7 @@ const when=ts=>day(ts)+' — '+new Date(ts).toLocaleTimeString('en-GB',{hour:'2-
 const total=(a,k)=>a.reduce((s,x)=>s+(Number(x[k])||0),0);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function say(t){$('msg').textContent=t;$('msg').hidden=!t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$('msg').hidden=true,4000)}
-function row(title,sub,value,col,id){return `<div class="row"><span>${esc(title)}<small>${esc(sub)}</small></span><b>${fmt(value)}</b><button data-col="${col}" data-id="${esc(id)}">سڕینەوە</button></div>`}
+function row(title,sub,value,col,id,edit){return `<div class="row"><span>${esc(title)}<small>${esc(sub)}</small></span><b>${fmt(value)}</b><span class="bt">${edit?`<button class="ed" data-edit="${col}" data-id="${esc(id)}">دەستکاری</button>`:''}<button data-col="${col}" data-id="${esc(id)}">سڕینەوە</button></span></div>`}
 function render(){
  const me=$('who').value,mine=data.open.filter(x=>x.name===me);
  $('sum').textContent=fmt(total(mine,'profit'));
@@ -161,7 +174,7 @@ function render(){
  const c=data.closes.filter(x=>!x.carry&&inR(x)),mv=data.moves.filter(inR);
  $('rsum').textContent=fmt(total(c,'profit'));
  $('rinfo').textContent=`شکۆ: ${fmt(total(c.filter(x=>x.name==='شکۆ'),'profit'))} | کارزان: ${fmt(total(c.filter(x=>x.name==='کارزان'),'profit'))} | هەردووکمان: ${fmt(total(c.filter(x=>x.name==='هەردووکمان'),'profit'))}\nپارەی هاتوو: ${fmt(total(mv.filter(m=>m.type==='in'),'amount'))} | دەرچوو: ${fmt(total(mv.filter(m=>m.type==='out'),'amount'))}`;
- $('closes').innerHTML=c.map(x=>row(x.old?x.name+' — تۆماری پێشوو':x.name+' — شیفتی '+x.shift,x.old?day(x.ts):when(x.ts)+' | قاسە: '+fmt(x.cash)+(x.note?' | '+x.note:'')+' | '+(x.items||[]).map(s=>s.item+' '+fmt(s.profit)).join('، '),x.profit,'closes',x.id)).join('')||'لەم ماوەیەدا هیچ شیفتێک دانەخراوە.';
+ $('closes').innerHTML=c.map(x=>row(x.old?x.name+' — تۆماری پێشوو':x.name+' — شیفتی '+x.shift,x.old?day(x.ts):when(x.ts)+' | قاسە: '+fmt(x.cash)+(x.note?' | '+x.note:'')+' | '+(x.items||[]).map(s=>s.item+' '+fmt(s.profit)).join('، ')+(x.edited?' | دەستکاریکراو':''),x.profit,'closes',x.id,true)).join('')||'لەم ماوەیەدا هیچ شیفتێک دانەخراوە.';
 }
 function range(kind){
  const n=new Date(Date.now()-5*36e5);let s=new Date(n);
@@ -228,6 +241,18 @@ $('wipe').onclick=()=>{
  });
  setTimeout(()=>{saved='';$('wipe').disabled=true});
 };
+let editing=null;
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-edit]');if(!b)return;
+ const x=data.closes.find(c=>c.id===b.dataset.id);if(!x)return;
+ editing=x;$('en').value=x.name;$('es').value=x.shift||'ڕۆژ';$('ep').value=x.profit;$('ec').value=x.cash;$('eno').value=x.note||'';
+ $('er1').hidden=$('er2').hidden=!!x.old;$('ed').hidden=false});
+$('ecancel').onclick=()=>{$('ed').hidden=true;editing=null};
+$('esave').onclick=()=>{
+ const p=num($('ep').value),c=editing&&editing.old?0:num($('ec').value);
+ if(!editing||isNaN(p)||isNaN(c))return say('قازانج و پارەی قاسە بە ژمارە بنووسە.');
+ const id=editing.id,upd={name:$('en').value,profit:p,note:$('eno').value.trim(),edited:Date.now()};
+ if(!editing.old){upd.shift=$('es').value;upd.cash=c}
+ run($('esave'),async()=>{await db.doc('closes/'+id).update(upd);$('ed').hidden=true;editing=null;say('دەستکاری کرا.')})};
 /* دوو جار دەست لێدان بۆ سڕینەوە */
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-col]');if(!b||!db)return;
  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='دڵنیای؟';return}
