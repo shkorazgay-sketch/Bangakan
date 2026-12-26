@@ -254,16 +254,16 @@ function range(kind){
  render();
 }
 async function run(btn,fn){btn.disabled=true;try{await fn()}catch(e){say('پاشەکەوت نەکرا. ئینتەرنێت و مۆڵەتەکەت بپشکنە و دووبارە هەوڵبدەرەوە.')}btn.disabled=false}
-ITEMS.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{item=n;[...$('chips').children].forEach(c=>c.setAttribute('aria-pressed',c===b));$('other').hidden=n!=='هی تر';$('profit').focus()};$('chips').append(b)});
+ITEMS.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(n==='هی تر')$('other').hidden=b.getAttribute('aria-pressed')!=='true'};$('chips').append(b)});
 [['day','ئەمڕۆ'],['week','ئەم هەفتەیە'],['month','ئەم مانگە']].forEach(([r,n])=>{const b=document.createElement('button');b.dataset.r=r;b.textContent=n;b.onclick=()=>range(r);$('ranges').append(b)});
 $('nav').onclick=e=>{const bt=e.target.closest('button[data-go]');if(!bt)return;const go=bt.dataset.go;document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!==go);[...$('nav').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.go===go));scrollTo(0,0);renderDash()};
 $('who').onchange=render;
 document.querySelectorAll('#pick [data-p]').forEach(b=>b.onclick=()=>{$('who').value=b.dataset.p;$('pick').hidden=true;render()});
 $('shift').value=(h=>h>=6&&h<18?'ڕۆژ':'شەو')(new Date().getHours());
 $('from').onchange=$('to').onchange=render;
-$('add').onclick=()=>{const name=item==='هی تر'?$('other').value.trim():item,p=num($('profit').value);
+$('add').onclick=()=>{const picks=[...$('chips').querySelectorAll('[aria-pressed=true]')].map(c=>c.textContent==='هی تر'?$('other').value.trim():c.textContent),name=picks.every(Boolean)?picks.join(' + '):'',p=num($('profit').value);
  if(!name||isNaN(p))return say('شتەکە هەڵبژێرە و قازانجەکە بە ژمارە بنووسە.');
- run($('add'),async()=>{await db.doc('open/'+uid()).set({name:$('who').value,item:name,brand:$('brand').value.trim(),profit:p,ts:Date.now()});$('profit').value=$('brand').value=$('other').value='';say('تۆمار کرا: '+name)})};
+ run($('add'),async()=>{await db.doc('open/'+uid()).set({name:$('who').value,item:name,brand:$('brand').value.trim(),profit:p,ts:Date.now()});$('profit').value=$('brand').value=$('other').value='';[...$('chips').children].forEach(c=>c.setAttribute('aria-pressed','false'));$('other').hidden=true;say('تۆمار کرا: '+name)})};
 $('close').onclick=()=>{const cash=num($('cash').value),me=$('who').value,mine=data.open.filter(x=>x.name===me);
  if(isNaN(cash))return say('پارەی ناو قاسە بژمێرە و بینووسە.');
  run($('close'),async()=>{await db.doc('closes/'+uid()).set({name:me,cash,shift:$('shift').value,note:$('note').value.trim(),profit:total(mine,'profit'),items:mine.map(x=>({item:x.item,brand:x.brand,profit:x.profit})),ts:Date.now()});
@@ -352,8 +352,8 @@ function renderDash(){
  const[f,t]=dRange(),inR=x=>(!f||day(x.ts)>=f)&&(!t||day(x.ts)<=t);
  const cl=data.closes.filter(x=>!x.carry&&inR(x)),op=data.open.filter(inR),mv=data.moves.filter(inR);
  const sales=[];
- cl.forEach(c=>(c.items||[]).forEach(i=>sales.push({item:i.item,name:c.name})));
- op.forEach(i=>sales.push({item:i.item,name:i.name}));
+ cl.forEach(c=>(c.items||[]).forEach(i=>i.item.split(' + ').forEach(item=>sales.push({item,name:c.name}))));
+ op.forEach(i=>i.item.split(' + ').forEach(item=>sales.push({item,name:i.name})));
  const profit=total(cl,'profit')+total(op,'profit');
  const shifts=cl.filter(x=>!x.old).length;
  const inn=total(mv.filter(m=>m.type==='in'),'amount'),out=total(mv.filter(m=>m.type==='out'),'amount');
