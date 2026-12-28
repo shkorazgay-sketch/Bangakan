@@ -380,13 +380,17 @@ function renderDash(){
  const chart=`<div class="bars" id="bars"><svg width="${W}" height="170" viewBox="0 0 ${W} 170"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gold)"/><stop offset="1" style="stop-color:var(--brand)"/></linearGradient></defs><line x1="0" x2="${W}" y1="145" y2="145" stroke="currentColor" opacity=".2"/>${bars}</svg></div><div class="binfo" id="binfo">دەست لە ستوونێک بدە بۆ بینینی بڕەکەی</div>`;
  const K=(l,v,c)=>`<div class="kpi" style="--kc:${c}"><small>${l}</small><b>${v}</b></div>`;
  const kp=K('کۆی قازانج',fmt(profit),'#ff7a1a')+K('کاڵای فرۆشراو',fmt(sales.length)+' دانە','#29b6a6')+K('شیفتی داخراو',shifts,'#8e7dff')+K('تێکڕای قازانجی شیفت',shifts?fmt(Math.round(profit/shifts)):'0','#f2b63d')+K('پارەی ئێستای قاسە',fmt(cashNow()),'#4aa3ff')+K('پارەی هاتوو',fmt(inn),'#7ed957')+K('پارەی دەرچوو',fmt(out),'#ef5b8b')+K('باشترین ڕۆژ',best?fmt(best[1])+'<small>'+best[0]+'</small>':'—','#f2b63d');
+ const pr={};[...cl.flatMap(c=>c.items||[]),...op].forEach(i=>{const o=pr[i.item]||(pr[i.item]={n:0,p:0});o.n++;o.p+=Number(i.profit)||0});
+ const COL=[...PAL,'#7ed957','#9aa5b1','#c77dff','#00c2d1'];
+ const ipr=Object.entries(pr).sort((a,b)=>b[1].p-a[1].p).map(([k,v],i)=>({l:k+' ('+v.n+' دانە)',v:v.p,c:COL[i%COL.length],t:fmt(v.p)}));
  $('dashbody').innerHTML=
   SG('p',[['today','ئەمڕۆ'],['week','ئەم هەفتەیە'],['month','ئەم مانگە'],['all','هەموو']])
   +`<div class="kpis">${kp}</div>`
   +`<section><h2>کاڵاکان</h2>${SG('items',[['top','زۆرترین فرۆشراو'],['low','کەمترین فرۆشراو']])}${donut('items',ip,String(sales.length),'کاڵای فرۆشراو')}${never.length?`<p class="mute">نەفرۆشراون: ${esc(never.join('، '))}</p>`:''}</section>`
   +`<section><h2>کارزان و شکۆ</h2>${SG('people',[['profit','بە قازانج'],['count','بە ژمارەی کاڵا']])}${donut('people',pp,byP?fmt(profit):String(sales.length),byP?'کۆی قازانج':'کاڵای فرۆشراو')}</section>`
   +`<section><h2>شیفتی ڕۆژ و شەو</h2>${donut('shift',sh,fmt(total(sh,'v')),'قازانجی شیفتەکان')}</section>`
-  +`<section><h2>قازانجی ڕۆژانە</h2>${chart}</section>`;
+  +`<section><h2>قازانجی ڕۆژانە</h2>${chart}</section>`
+  +`<section><h2>قازانجی هەر کاڵایەک</h2>${donut('iprofit',ipr,fmt(total(ipr,'v')),'قازانجی کاڵاکان')}</section>`;
  const b=$('bars');if(b)b.scrollLeft=b.scrollWidth;
 }
 document.addEventListener('click',e=>{
